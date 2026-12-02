@@ -1,11 +1,7 @@
 # Plink
 
 <p align="center">
-  <img src="docs/Plink%20Banner.png" alt="Renders of the Plink keyboard: top-down view of the PCB and top plate with green Hall-effect switches and glowing blue NeoPixels, a three-quarter view, and a close-up of the switches" width="100%">
-</p>
-
-<p align="center">
-  <img src="docs/plink_turntable.gif" alt="Turntable render of the Plink keyboard rotating 360 degrees" width="70%">
+  <img src="docs/plink_turntable.gif" alt="Turntable render of the Plink keyboard rotating 360 degrees" width="100%">
 </p>
 
 **A low-cost, velocity-sensitive USB MIDI keyboard built on the Raspberry Pi Pico, using Hall-effect key switches.**
