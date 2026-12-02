@@ -146,6 +146,8 @@
 //   white  = LED brightness
 //   red    = looper (see Looper below): turn = undo / redo overdub layers,
 //            long press = clear the loop
+//   violet = ghost (experimental, see Ghost below): 0 = off, then how freely
+//            it improvises; long press = forget what it learned
 #define ENCODER_A_PIN            16     // ROT_A  -> GP16
 #define ENCODER_B_PIN            17     // ROT_B  -> GP17
 #define ENCODER_SW_PIN           18     // ROT_SW -> GP18
@@ -167,7 +169,7 @@
 #define ARP_GATE_PERCENT 60   // how much of each step the note sounds
 
 // ---- Looper ----
-// Select the looper knob mode (the last one, red); the transpose buttons then
+// Select the looper knob mode (red, second to last); the transpose buttons then
 // become looper controls (transpose works again in the other modes, and the
 // loop keeps playing there):
 //   SHIFT_DOWN = record: arm (recording starts on the first note) -> press
@@ -184,3 +186,33 @@
 #define LOOPER_MAX_LAYERS     8     // first recording + overdubs
 #define LOOPER_MIN_LENGTH_MS  100   // shorter first recordings are thrown away
 #define LOOPER_PLAYHEAD_LEVEL 120   // 0-255, brightness of the playhead
+
+// ---- Ghost (experimental) ----
+// A call-and-response improviser (src/midi/ghost.h). Select the ghost knob mode
+// (the last one, violet) and turn it up from 0 (off). Play a phrase and stop:
+// it comes in on the next bar line at your tempo and answers for as many bars
+// as you played, with notes it learned from you (a Markov chain over what you
+// tend to play after each note), ending on a beat on your home note. Touch a
+// key to take over again; that note starts your next phrase. Your phrase ends
+// when you rest for GHOST_REST_BEATS: it comes in on the bar line after that.
+//   1 = your rhythm, sticks closest to your phrases   2 = your rhythm, looser
+//   3 = its own rhythm (from your playing), close   4 = looser, some leaps
+//   5 = loosest, more leaps to nearby notes
+// Long press forgets what it has learned. The ghost keeps answering in the
+// other knob modes, and the looper records its notes when overdubbing.
+// Its notes light their keys violet, and the glow brightens while it plays.
+// The tempo is assumed to start on your phrase's first note (beat 1).
+#define GHOST_MEMORY        128  // notes remembered (oldest are forgotten)
+#define GHOST_LEVELS        5
+#define GHOST_MIN_MEMORY    8    // notes it needs to have heard first
+#define GHOST_MIN_CALL      3    // shorter phrases get no answer
+#define GHOST_BEATS_PER_BAR 4
+#define GHOST_REST_BEATS    2    // rest that ends your phrase (then the next bar)
+#define GHOST_MAX_BARS      4    // longest answer
+#define GHOST_BEAT_MIN_MS   375  // tempo range: 375-750 ms a beat (80-160 BPM)
+#define GHOST_LEAP_PERCENT  15   // chance of a leap, per level above 3
+#define GHOST_LEAP_MAX      5    // semitones: leaps stay this close
+#define GHOST_GATE_PERCENT  90   // how much of its length each ghost note sounds
+#define GHOST_LED_R         140  // colour of the ghost's notes and mode
+#define GHOST_LED_G         40
+#define GHOST_LED_B         255

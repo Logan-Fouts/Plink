@@ -16,6 +16,7 @@ set(PLINK_SOURCES
     src/midi/midi_out.c
     src/midi/jingle.c
     src/midi/looper.c
+    src/midi/ghost.c
     src/midi/player.c
     src/debug/debug.c
     src/debug/board_test.c

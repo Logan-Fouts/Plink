@@ -4,6 +4,10 @@
   <img src="docs/Plink%20Banner.png" alt="Renders of the Plink keyboard: top-down view of the PCB and top plate with green Hall-effect switches and glowing blue NeoPixels, a three-quarter view, and a close-up of the switches" width="100%">
 </p>
 
+<p align="center">
+  <img src="docs/plink_turntable.gif" alt="Turntable render of the Plink keyboard rotating 360 degrees" width="70%">
+</p>
+
 **A low-cost, velocity-sensitive USB MIDI keyboard built on the Raspberry Pi Pico, using Hall-effect key switches.**
 
 Plink reads 16 magnetic (Hall-effect) key switches through an analog multiplexer, works out how fast each key was pressed, and sends MIDI notes with velocity over USB. Each key has its own NeoPixel LED. Two front-panel buttons transpose the keyboard, and a rotary encoder works as a multi-mode knob.
@@ -19,8 +23,9 @@ Plink reads 16 magnetic (Hall-effect) key switches through an analog multiplexer
 - **Automatic calibration.** Each key's resting value is measured at power-up, and its full-press value is learned as you play.
 - **Per-key RGB feedback.** One WS2812 (NeoPixel) LED per key, driven by the RP2040's PIO.
 - **Transpose.** ±24 semitones from two push buttons. Press both at once to reset.
-- **Multi-mode knob.** Click the encoder to step through modes, turn it to change the value: MIDI CC (mod wheel), velocity curve, chords (every key plays octave, power, major, minor, sus4, maj7 or min7), arpeggiator, spring-back pitch bend, LED brightness, and looper layers. The key LEDs show the mode's colour and a level meter while you turn.
+- **Multi-mode knob.** Click the encoder to step through modes, turn it to change the value: MIDI CC (mod wheel), velocity curve, chords (every key plays octave, power, major, minor, sus4, maj7 or min7), arpeggiator, spring-back pitch bend, LED brightness, looper layers, and the experimental ghost improviser. The key LEDs show the mode's colour and a level meter while you turn.
 - **Looper.** Record a loop from the keys, overdub layers on top, and undo or redo them with the knob. Select the looper knob mode (red); the transpose buttons then act as record and play/stop. See the Looper section of [`src/config.h`](src/config.h).
+- **Ghost (experimental).** A call-and-response improviser. Turn up the ghost knob mode (violet), play a phrase and rest for two beats. It works out your tempo, comes in on the next bar line, and answers for as many bars as you played. The notes come from a Markov chain over your own playing, so they stay in your key, and the answer ends on your home note on a beat. Its keys light violet. Touch a key to take over again. Low levels reuse your rhythm, higher ones vary it more. See the Ghost section of [`src/config.h`](src/config.h).
 - **Unit-tested input logic.** The input logic sits behind a small hardware abstraction layer, so it builds and runs its tests on a desktop machine.
 
 ## Hardware
@@ -119,7 +124,7 @@ For a newly assembled board, set `BOARD_TEST_MODE` to `true`. The firmware then 
 
 ## Running the tests
 
-The hardware-independent logic (mux reading, key state machine, encoder decoding, push-button debouncing and the looper) is tested on the host with [Unity](https://github.com/ThrowTheSwitch/Unity):
+The hardware-independent logic (mux reading, key state machine, encoder decoding, push-button debouncing, the looper and the ghost) is tested on the host with [Unity](https://github.com/ThrowTheSwitch/Unity):
 
 ```bash
 cmake -S test -B build/test

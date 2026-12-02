@@ -8,6 +8,7 @@
 #include "input/controls.h"
 #include "input/keys.h"
 #include "leds/leds.h"
+#include "midi/ghost.h"
 #include "midi/jingle.h"
 #include "midi/looper.h"
 #include "midi/player.h"
@@ -97,6 +98,7 @@ static void run_keyboard(void) {
     controls_update(now_us);
     keys_update(now_us);
     player_update(now_us);  // arpeggiator clock
+    ghost_update(now_us);   // ghost improviser answers
     leds_update();          // send LED changes (if any)
   }
 }

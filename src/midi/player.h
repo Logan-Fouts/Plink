@@ -33,3 +33,8 @@ void player_set_arp_rate(int16_t rate);
 // per-note counts with the keys, so the loop and live playing don't cut each
 // other off, but is not recorded again. Pass to looper_init().
 void player_loop_note(uint8_t key, uint8_t note, uint8_t velocity);
+
+// Play a note from the ghost improviser (velocity 0 = off) and light its key
+// in GHOST_LED_*. Unlike looper notes these are recorded by the looper, so an
+// overdub can capture the ghost's answer. Pass to ghost_init().
+void player_ghost_note(uint8_t key, uint8_t note, uint8_t velocity);

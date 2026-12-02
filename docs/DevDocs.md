@@ -93,6 +93,7 @@ The loop never blocks for long. A key scan is 16 × `mux_read` (about 20 µs eac
 | **controls** | `input/controls.{c,h}` | Front panel: transpose buttons, the multi-mode knob, looper transport, and the bootloader button combo. Drives the knob's LED feedback. |
 | **player** | `midi/player.{c,h}` | Between the keys and MIDI out: chord mode, the arpeggiator, per-note reference counts, and feeding live notes to the looper. |
 | **looper** | `midi/looper.{c,h}` | Records the notes the player sends and loops them, with overdub layers and undo/redo. Pure logic: plays back through a callback. |
+| **ghost** | `midi/ghost.{c,h}` | Experimental call-and-response improviser: learns your key presses and answers your phrases with a Markov chain over them. Pure logic: plays through a callback. |
 | **midi_out** | `midi/midi_out.{c,h}` | Note on/off, CC and pitch bend on `MIDI_CHANNEL` over USB MIDI. Drops messages until the host has enumerated the device. |
 | **jingle** | `midi/jingle.{c,h}` | The short tune played over the startup animation. |
 | **leds** | `leds/leds.{c,h}`, `leds/ws2812.pio` | Buffered NeoPixel driver with key colours, background glow and timed overlays. |
@@ -204,6 +205,7 @@ Optional mode fields: `springs` (glide back to `def`, used by pitch bend), `get`
 - **Reference counts.** `note_refs[128]` counts how many sources hold each note. A note-on always goes out (retriggering), but a note-off goes out only when the count drops to zero. Two keys sharing a note, or the loop and a live key, therefore never cut each other off.
 - **Arpeggiator.** When the rate is non-zero, key presses only register as held. On each step `player_update` plays the next note above the last one among all held notes, wrapping to the lowest. The step length is `ARP_SLOWEST_MS` at rate 1, 20 % shorter for each rate above that, and the note sounds for `ARP_GATE_PERCENT` of the step. The key that is playing flashes at full brightness. Turning the arpeggiator on or off silences everything, then picks up the keys still held.
 - **Looper hooks.** Every live note-on/off is passed to `looper_record_note`. The looper plays back through `player_loop_note`, which shares the reference counts and LEDs but is not recorded again.
+- **Ghost hooks.** `player_key_down`/`player_key_up` tell the ghost about every key (the key's own note, before the chord). The ghost plays through `player_ghost_note`, which shares the reference counts and *is* recorded by the looper, so an overdub can capture an answer. Its notes light their key in `GHOST_LED_*`.
 
 ## Looper
 
@@ -226,6 +228,20 @@ A long press of the knob in looper mode (`looper_clear()`) returns to EMPTY from
 - **Layers.** Each overdub pass is a layer, up to `LOOPER_MAX_LAYERS`. `looper_set_active_layers(n)` plays only layers below `n` (undo/redo). Starting a new overdub after an undo throws the undone layers away. An overdub that recorded nothing leaves no layer.
 - **No hanging notes.** Space is reserved for the note-off of every open note-on, so a full buffer can never leave one hanging. Note-offs whose note-on came before recording started are ignored. Stopping, clearing, or changing the active layers silences every note the loop has on.
 - `looper_update(now)` must run once per pass **before** anything that records, with the same `now`, because overdubs are placed at the position it computed.
+
+## Ghost (experimental)
+
+`midi/ghost.c` is hardware-free, like the looper. `test/midi/test_ghost.c` covers its behaviour.
+
+- **Memory.** A ring buffer of the last `GHOST_MEMORY` key presses: key, note, velocity, the gap since the previous press, and whether it started a phrase. It learns at every level, including 0 (off). Your first note after an answer (or after interrupting one, or after a rest that ended a phrase) starts a new phrase.
+- **Tempo.** On every key press it re-estimates the beat from the current phrase: the median gap, folded into `GHOST_BEAT_MIN_MS..2×` (so 8ths and quarters give the same beat), then refined by counting each gap as a whole number of 8ths and averaging. The phrase's first note is taken as beat 1.
+- **When it answers.** At the first bar line at least `GHOST_REST_BEATS` after your last note, once every key is up, if the level is above 0, the phrase has at least `GHOST_MIN_CALL` notes and it has heard `GHOST_MIN_MEMORY`. Otherwise the phrase is dropped at that bar line. The answer lasts as many bars as your phrase has notes in (up to `GHOST_MAX_BARS`). A key press stops it at once and silences its note.
+- **Planning.** The whole answer is planned on a 16th-note grid when it starts, then played by a small scheduler. Notes don't overlap, and each sounds for `GHOST_GATE_PERCENT` of its length.
+  - *Pitch:* a Markov chain over remembered notes, starting from your last two. It picks, at random (reservoir sampling), what you played after the same note (levels 1 and 3: the same two notes) somewhere in memory, never following a phrase into the next one. At levels 4–5 it leaps instead with a `GHOST_LEAP_PERCENT × (level − 3)` chance, to a remembered note within `GHOST_LEAP_MAX` semitones.
+  - *Rhythm:* levels 1–2 use your phrase's quantized onsets and velocities. Levels 3–5 take each note's gap from memory (on the grid, 1 to 8 sixteenths).
+  - *Cadence:* the last note moves to the nearest beat and becomes the home note closest to the note before it. The home note is the pitch class with the most weight: every note counts 1, phrase starts 2 more, phrase endings 3 more. It rings to the end of the answer.
+- **Knob.** The ghost mode's value is the level. A long press calls `ghost_forget()`, keeping the level. The glow brightens while an answer plays, and the serial port prints the tempo it heard.
+- `ghost_update(now)` runs every main loop pass, after `player_update`.
 
 ## LEDs
 

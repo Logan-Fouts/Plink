@@ -6,6 +6,7 @@
 #include "midi/midi_out.h"
 #include "midi/player.h"
 #include "midi/looper.h"
+#include "midi/ghost.h"
 #include "leds/leds.h"
 #include "debug/debug.h"
 #include "usb/bootloader.h"
@@ -63,6 +64,7 @@ enum {
   MODE_PITCH_BEND,
   MODE_BRIGHTNESS,
   MODE_LOOPER,
+  MODE_GHOST,
   MODE_COUNT
 };
 
@@ -90,6 +92,10 @@ static knob_mode_t modes[MODE_COUNT] = {
         .name = "looper layers", .min = 0, .max = LOOPER_MAX_LAYERS, .def = 0, .step = 1,
         .r = 255, .g = 0, .b = 0, .apply = looper_set_active_layers,
         .get = get_loop_layers, .reset = looper_clear},
+    [MODE_GHOST] = {
+        .name = "ghost", .min = 0, .max = GHOST_LEVELS, .def = 0, .step = 1,
+        .r = GHOST_LED_R, .g = GHOST_LED_G, .b = GHOST_LED_B, .apply = ghost_set_level,
+        .get = ghost_get_level, .reset = ghost_forget},
 };
 // clang-format on
 
@@ -138,6 +144,10 @@ static void update_glow(uint32_t now_us) {
       playhead = (int)(((uint64_t)looper_get_position_us() * LED_COUNT) / looper_get_length_us());
     }
   }
+
+  // The ghost glows brighter while it is answering.
+  if (mode == MODE_GHOST && ghost_is_playing())
+    level = (uint8_t)(KNOB_GLOW_LEVEL * 3 > 255 ? 255 : KNOB_GLOW_LEVEL * 3);
 
   for (int pos = 0; pos < LED_COUNT; pos++) {
     uint8_t l = pos == playhead ? LOOPER_PLAYHEAD_LEVEL : level;
@@ -216,6 +226,7 @@ static void knob_update(uint32_t now_us) {
              (now_us - knob_down_us) >= ENCODER_LONG_PRESS_US) {
     long_press_done = true;
     debug_printf("%s reset\r\n", m->name);
+    if (mode == MODE_GHOST) debug_printf("ghost forgot %d notes\r\n", (int)ghost_get_memory());
     if (m->reset) {
       m->reset();
       m->value = m->get ? m->get() : m->def;
@@ -261,6 +272,7 @@ void controls_init(void) {
   pushbutton_init(&knob_button);
   for (int i = 0; i < MODE_COUNT; i++) modes[i].value = modes[i].def;
   looper_init(player_loop_note);
+  ghost_init(player_ghost_note, utils_hw_time_us());
   update_glow(utils_hw_time_us());
 }
 
@@ -297,4 +309,11 @@ void controls_update(uint32_t now_us) {
 
   knob_update(now_us);
   update_glow(now_us);
+
+  static bool ghost_was_playing = false;
+  bool        ghost_playing     = ghost_is_playing();
+  if (ghost_playing && !ghost_was_playing) {
+    debug_printf("ghost: answering at %d BPM\r\n", (int)(60000000u / ghost_get_beat_us()));
+  }
+  ghost_was_playing = ghost_playing;
 }

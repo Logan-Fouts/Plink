@@ -2,6 +2,7 @@
 
 #include "midi/midi_out.h"
 #include "midi/looper.h"
+#include "midi/ghost.h"
 #include "leds/leds.h"
 #include "debug/debug.h"
 #include "hal/utils_hw.h"
@@ -104,6 +105,9 @@ void player_key_down(uint8_t key, int16_t note, uint8_t velocity, uint32_t now_u
   held_key_t    *h = &held[key];
   const chord_t *c = &CHORDS[chord];
 
+  // First, so a ghost answer is silenced before your notes start.
+  if (note >= 0 && note <= 127) ghost_key_down(key, (uint8_t)note, velocity, now_us);
+
   h->held     = true;
   h->velocity = velocity;
   h->count    = 0;
@@ -128,6 +132,7 @@ void player_key_up(uint8_t key) {
   held_key_t *h = &held[key];
   if (!h->held) return;
   h->held = false;
+  ghost_key_up(key, utils_hw_time_us());
 
   if (arp_interval_us) {
     if (!any_key_held()) {
@@ -242,6 +247,17 @@ void player_set_arp_rate(int16_t rate) {
 
 // ---- Looper playback ----
 
+// A note that didn't come from a key press ended: put the key's LED back to
+// its live colour if it is being held, otherwise turn it off.
+static void restore_key_led(uint8_t key) {
+  if (key >= KEY_COUNT) return;
+  if (held[key].held) {
+    leds_set_velocity(key, held[key].velocity);
+  } else {
+    leds_off(key);
+  }
+}
+
 void player_loop_note(uint8_t key, uint8_t note, uint8_t velocity) {
   if (note > 127) return;
   if (velocity) {
@@ -249,13 +265,24 @@ void player_loop_note(uint8_t key, uint8_t note, uint8_t velocity) {
     if (key < KEY_COUNT) leds_set_velocity(key, velocity);
   } else {
     send_off(note);
+    restore_key_led(key);
+  }
+}
+
+// ---- Ghost playback ----
+
+void player_ghost_note(uint8_t key, uint8_t note, uint8_t velocity) {
+  if (note > 127) return;
+  if (velocity) {
+    note_on(key, note, velocity);  // recorded, so an overdub keeps the answer
     if (key < KEY_COUNT) {
-      // Back to the live colour if the key is being held.
-      if (held[key].held) {
-        leds_set_velocity(key, held[key].velocity);
-      } else {
-        leds_off(key);
-      }
+      // Ghost violet, brighter for harder notes (but never invisible).
+      uint16_t l = 40u + (215u * velocity) / 127u;
+      leds_set_color(key, (uint8_t)((GHOST_LED_R * l) / 255u), (uint8_t)((GHOST_LED_G * l) / 255u),
+                     (uint8_t)((GHOST_LED_B * l) / 255u));
     }
+  } else {
+    note_off(key, note);
+    restore_key_led(key);
   }
 }

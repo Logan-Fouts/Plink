@@ -27,3 +27,4 @@ plink_add_test(test_pushbutton input/test_pushbutton.c ${SRC}/input/push_button.
 plink_add_test(test_mux        input/test_mux.c        ${SRC}/input/mux.c
                fakes/mux_hw_fake.c fakes/utils_hw_fake.c)
 plink_add_test(test_looper     midi/test_looper.c      ${SRC}/midi/looper.c)
+plink_add_test(test_ghost      midi/test_ghost.c       ${SRC}/midi/ghost.c)
