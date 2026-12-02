@@ -21,9 +21,15 @@ typedef struct {
   button_state_t state;
   int32_t        rest_raw;     // reading with the key up
   int32_t        pressed_raw;  // reading with the key fully down (auto-extends)
+  int32_t        prev_raw;     // reading from the previous update
   uint32_t       start_us;     // when the LOW threshold was crossed
   int32_t        position;     // last position, 0..1000
 } button_t;
+
+// Bend the velocity response for all keys. 0 = the plain log curve; positive
+// makes loud notes easier to reach, negative makes them harder
+// (VELOCITY_CURVE_MIN..VELOCITY_CURVE_MAX).
+void button_set_velocity_curve(int8_t curve);
 
 // Call once with the resting reading (key not pressed).
 void button_init(button_t *b, uint16_t rest_raw);

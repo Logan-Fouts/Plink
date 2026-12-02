@@ -1,5 +1,3 @@
-!.vscode/*
-
 # Build output
 build/
 *.uf2
@@ -36,6 +34,9 @@ hardware/**/*.bak
 hardware/**/*-bak
 hardware/**/_autosave-*
 hardware/**/*.lck
+
+# FreeCAD (hardware/) backups
+hardware/**/*.FCBak
 
 hardware/plink_kicad/.history/
 .history/

@@ -17,8 +17,10 @@ if ! command -v "$CLANG_FORMAT" >/dev/null 2>&1; then
   exit 127
 fi
 
+# Tracked and new files, minus any deleted in the working tree but not yet committed.
 mapfile -t files < <(git ls-files --cached --others --exclude-standard -- \
-  'src/*.c' 'src/*.h' 'test/*.c' 'test/*.h')
+  'src/*.c' 'src/*.h' 'test/*.c' 'test/*.h' | sort -u |
+  while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
 
 if [[ ${#files[@]} -eq 0 ]]; then
   echo "No C files found."

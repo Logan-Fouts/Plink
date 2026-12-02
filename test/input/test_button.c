@@ -2,7 +2,7 @@
 #include "input/button.h"
 #include "config.h"
 
-#define REST 1000  // pretend resting ADC reading
+#define REST 2000  // pretend resting ADC reading (real boards rest ~1700-1900)
 
 static button_t b;
 
@@ -82,6 +82,7 @@ void test_single_scan_jump_still_sends_note(void) {
 
 void test_learns_longer_travel(void) {
   button_update(&b, raw_at(1500), 0);
+  button_update(&b, raw_at(1500), 500);  // held, not a one-scan glitch
   TEST_ASSERT_EQUAL_INT32(raw_at(1500), b.pressed_raw);
   TEST_ASSERT_EQUAL_INT32(1000, button_position(&b));
 }
@@ -92,6 +93,29 @@ void test_timer_wraparound(void) {
   button_event_t e = button_update(&b, raw_at(750), 0x00000100u);
   TEST_ASSERT_EQUAL(BUTTON_EVENT_PRESSED, e.type);
   TEST_ASSERT_EQUAL_UINT32(512, e.travel_us);
+}
+
+void test_one_scan_glitch_is_not_learned(void) {
+  button_update(&b, 0, 0);  // reading drops out for one scan (bad joint)
+  button_update(&b, raw_at(0), 500);
+  TEST_ASSERT_EQUAL_INT32(raw_at(1000), b.pressed_raw);
+
+  // A real full press still reaches the note threshold afterwards.
+  press(250, 1000, 100000, VELOCITY_FAST_US);
+  TEST_ASSERT_TRUE(button_is_pressed(&b));
+}
+
+void test_learns_only_as_far_as_two_readings_agree(void) {
+  button_update(&b, raw_at(1200), 0);
+  button_update(&b, raw_at(1500), 500);
+  TEST_ASSERT_EQUAL_INT32(raw_at(1200), b.pressed_raw);
+}
+
+void test_zero_span_falls_back_to_default_span(void) {
+  b.pressed_raw = b.rest_raw;  // invalid calibration, not reachable via button_init()
+  button_update(&b, raw_at(500), 0);
+  TEST_ASSERT_EQUAL_INT32(REST + HALL_DEFAULT_SPAN, b.pressed_raw);
+  TEST_ASSERT_EQUAL_INT32(500, button_position(&b));
 }
 
 int main(void) {
@@ -105,6 +129,9 @@ int main(void) {
   RUN_TEST(test_hysteresis_holds_key_down_between_thresholds);
   RUN_TEST(test_single_scan_jump_still_sends_note);
   RUN_TEST(test_learns_longer_travel);
+  RUN_TEST(test_one_scan_glitch_is_not_learned);
+  RUN_TEST(test_learns_only_as_far_as_two_readings_agree);
   RUN_TEST(test_timer_wraparound);
+  RUN_TEST(test_zero_span_falls_back_to_default_span);
   return UNITY_END();
 }

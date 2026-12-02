@@ -36,7 +36,9 @@ fi
 if [[ $# -gt 0 ]]; then
   files=("$@")
 else
-  mapfile -t files < <(git ls-files --cached --others --exclude-standard -- 'src/*.c')
+  # Tracked and new files, minus any deleted in the working tree but not yet committed.
+  mapfile -t files < <(git ls-files --cached --others --exclude-standard -- 'src/*.c' | sort -u |
+    while read -r f; do [[ -f "$f" ]] && echo "$f"; done)
 fi
 
 # The firmware is cross-compiled with arm-none-eabi-gcc. clang-tidy is clang-based, so

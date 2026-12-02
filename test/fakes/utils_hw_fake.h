@@ -1,8 +1,12 @@
-#ifndef UTILS_HW_FAKE_H
-#define UTILS_HW_FAKE_H
+#pragma once
+
+// Fake timing HAL (hal/utils_hw.h) for host tests. Only what the tested
+// modules use is implemented.
+
 #include <stdint.h>
 
-void     utils_fake_reset(void);
-uint32_t utils_fake_last_sleep_us(void);
+// Clear all state. Call from setUp().
+void utils_fake_reset(void);
 
-#endif
+// Argument of the last utils_hw_sleep_us() call (0 if none).
+uint32_t utils_fake_last_sleep_us(void);
