@@ -43,3 +43,6 @@ hardware/plink_kicad/.history/
 
 # Python venv for dev tools (requirements-dev.txt)
 .venv/
+
+# Windows download metadata
+*:Zone.Identifier
